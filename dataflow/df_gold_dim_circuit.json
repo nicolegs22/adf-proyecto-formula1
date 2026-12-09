@@ -1,0 +1,57 @@
+{
+    "name": "df_gold_dim_circuit",
+    "properties": {
+        "folder": {
+            "name": "gold"
+        },
+        "type": "MappingDataFlow",
+        "typeProperties": {
+            "sources": [
+                {
+                    "dataset": {
+                        "referenceName": "silver_races",
+                        "type": "DatasetReference"
+                    },
+                    "name": "silver"
+                }
+            ],
+            "sinks": [
+                {
+                    "dataset": {
+                        "referenceName": "gold_dim_circuit",
+                        "type": "DatasetReference"
+                    },
+                    "name": "gold"
+                }
+            ],
+            "transformations": [],
+            "scriptLines": [
+                "source(output(",
+                "          circuit_id as integer,",
+                "          circuit_ref as string,",
+                "          circuit_name as string,",
+                "          {location} as string,",
+                "          country as string,",
+                "          latitude as decimal(9,6),",
+                "          longitude as decimal(9,6),",
+                "          altitude_m as integer",
+                "     ),",
+                "     allowSchemaDrift: true,",
+                "     validateSchema: false,",
+                "     isolationLevel: 'READ_UNCOMMITTED',",
+                "     query: 'SELECT circuit_id, circuit_ref, circuit_name, location, country, latitude, longitude, altitude_m FROM silver.circuits',",
+                "     format: 'query') ~> silver",
+                "silver sink(allowSchemaDrift: true,",
+                "     validateSchema: false,",
+                "     deletable:false,",
+                "     insertable:true,",
+                "     updateable:false,",
+                "     upsertable:false,",
+                "     format: 'table',",
+                "     skipDuplicateMapInputs: true,",
+                "     skipDuplicateMapOutputs: true,",
+                "     errorHandlingOption: 'stopOnFirstError') ~> gold"
+            ]
+        }
+    }
+}

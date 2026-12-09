@@ -1,0 +1,77 @@
+{
+    "name": "df_gold_dim_date",
+    "properties": {
+        "folder": {
+            "name": "gold"
+        },
+        "type": "MappingDataFlow",
+        "typeProperties": {
+            "sources": [
+                {
+                    "dataset": {
+                        "referenceName": "silver_races",
+                        "type": "DatasetReference"
+                    },
+                    "name": "silver"
+                }
+            ],
+            "sinks": [
+                {
+                    "dataset": {
+                        "referenceName": "gold_dim_date",
+                        "type": "DatasetReference"
+                    },
+                    "name": "gold"
+                }
+            ],
+            "transformations": [
+                {
+                    "name": "calcularFecha"
+                },
+                {
+                    "name": "select1"
+                }
+            ],
+            "scriptLines": [
+                "source(output(",
+                "          full_date as date",
+                "     ),",
+                "     allowSchemaDrift: true,",
+                "     validateSchema: false,",
+                "     isolationLevel: 'READ_UNCOMMITTED',",
+                "     query: 'SELECT DISTINCT race_date AS full_date FROM silver.races',",
+                "     format: 'query') ~> silver",
+                "silver derive(",
+                "          date_sk = toInteger(toString(full_date, 'yyyyMMdd')),",
+                "          anio = toShort(year(full_date)),",
+                "          decade = concat(toString(toInteger(floor(year(full_date) / 10)) * 10), 's'),",
+                "          trimestre = toShort(toInteger(ceil(month(full_date) / 3.0))),",
+                "          mes = toShort(month(full_date)),",
+                "          month_name = toString(full_date, 'MMMM'),",
+                "          day_of_week = toString(full_date, 'EEEE')) ~> calcularFecha",
+                "calcularFecha select(mapColumn(",
+                "          date_sk,",
+                "          full_date,",
+                "          {year} = anio,",
+                "          decade,",
+                "          {quarter} = trimestre,",
+                "          {month} = mes,",
+                "          month_name,",
+                "          day_of_week",
+                "     ),",
+                "     skipDuplicateMapInputs: true,",
+                "     skipDuplicateMapOutputs: true) ~> select1",
+                "select1 sink(allowSchemaDrift: true,",
+                "     validateSchema: false,",
+                "     deletable:false,",
+                "     insertable:true,",
+                "     updateable:false,",
+                "     upsertable:false,",
+                "     format: 'table',",
+                "     skipDuplicateMapInputs: true,",
+                "     skipDuplicateMapOutputs: true,",
+                "     errorHandlingOption: 'stopOnFirstError') ~> gold"
+            ]
+        }
+    }
+}

@@ -1,0 +1,73 @@
+{
+    "name": "df_gold_dim_status",
+    "properties": {
+        "folder": {
+            "name": "gold"
+        },
+        "type": "MappingDataFlow",
+        "typeProperties": {
+            "sources": [
+                {
+                    "dataset": {
+                        "referenceName": "silver_races",
+                        "type": "DatasetReference"
+                    },
+                    "name": "silver"
+                }
+            ],
+            "sinks": [
+                {
+                    "dataset": {
+                        "referenceName": "gold_dim_status",
+                        "type": "DatasetReference"
+                    },
+                    "name": "gold"
+                }
+            ],
+            "transformations": [
+                {
+                    "name": "terminoCarrera"
+                },
+                {
+                    "name": "categoriaEstado"
+                },
+                {
+                    "name": "select1"
+                }
+            ],
+            "scriptLines": [
+                "source(output(",
+                "          status_id as integer,",
+                "          status_description as string",
+                "     ),",
+                "     allowSchemaDrift: true,",
+                "     validateSchema: false,",
+                "     isolationLevel: 'READ_UNCOMMITTED',",
+                "     query: 'SELECT status_id, status_description FROM silver.status',",
+                "     format: 'query') ~> silver",
+                "silver derive(",
+                "          is_finished_flag = status_description == 'Finished' || startsWith(status_description, '+')) ~> terminoCarrera",
+                "terminoCarrera derive(",
+                "          status_category = case(is_finished_flag, 'Finished', regexMatch(lower(status_description), 'accident|collision|spun|crash|damage|debris|fatal|injur'), 'Accident', regexMatch(lower(status_description), 'engine|gearbox|transmission|clutch|hydraulic|electric|brake|suspension|fuel|oil|water|radiator|overheat|power|turbo|exhaust|throttle|wheel|tyre|puncture|shaft|differential|steering|battery|mechanical|technical|cooling|pneumatic|vibration|spark|ignition|injection|alternator|axle|chassis|pump|valve|piston|crank|wing|gear|drivetrain|fire|leak|pressure'), 'Mechanical', 'Other')) ~> categoriaEstado",
+                "categoriaEstado select(mapColumn(",
+                "          status_id,",
+                "          status_description,",
+                "          status_category,",
+                "          is_finished_flag",
+                "     ),",
+                "     skipDuplicateMapInputs: true,",
+                "     skipDuplicateMapOutputs: true) ~> select1",
+                "select1 sink(allowSchemaDrift: true,",
+                "     validateSchema: false,",
+                "     deletable:false,",
+                "     insertable:true,",
+                "     updateable:false,",
+                "     upsertable:false,",
+                "     format: 'table',",
+                "     skipDuplicateMapInputs: true,",
+                "     skipDuplicateMapOutputs: true,",
+                "     errorHandlingOption: 'stopOnFirstError') ~> gold"
+            ]
+        }
+    }
+}

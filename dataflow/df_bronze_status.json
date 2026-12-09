@@ -1,0 +1,60 @@
+{
+    "name": "df_bronze_status",
+    "properties": {
+        "folder": {
+            "name": "bronze"
+        },
+        "type": "MappingDataFlow",
+        "typeProperties": {
+            "sources": [
+                {
+                    "dataset": {
+                        "referenceName": "raw_status",
+                        "type": "DatasetReference"
+                    },
+                    "name": "csv"
+                }
+            ],
+            "sinks": [
+                {
+                    "dataset": {
+                        "referenceName": "bronze_status",
+                        "type": "DatasetReference"
+                    },
+                    "name": "sql"
+                }
+            ],
+            "transformations": [
+                {
+                    "name": "select1"
+                }
+            ],
+            "scriptLines": [
+                "source(output(",
+                "          {statusId} as string,",
+                "          {status} as string",
+                "     ),",
+                "     allowSchemaDrift: true,",
+                "     validateSchema: false,",
+                "     ignoreNoFilesFound: false) ~> csv",
+                "csv select(mapColumn(",
+                "          {statusId},",
+                "          {status}",
+                "     ),",
+                "     skipDuplicateMapInputs: true,",
+                "     skipDuplicateMapOutputs: true) ~> select1",
+                "select1 sink(allowSchemaDrift: true,",
+                "     validateSchema: false,",
+                "     deletable:false,",
+                "     insertable:true,",
+                "     updateable:false,",
+                "     upsertable:false,",
+                "     truncate:true,",
+                "     format: 'table',",
+                "     skipDuplicateMapInputs: true,",
+                "     skipDuplicateMapOutputs: true,",
+                "     errorHandlingOption: 'stopOnFirstError') ~> sql"
+            ]
+        }
+    }
+}

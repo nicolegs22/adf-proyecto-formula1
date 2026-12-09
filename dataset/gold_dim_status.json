@@ -1,0 +1,42 @@
+{
+	"name": "gold_dim_status",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "ls_sql_dw",
+			"type": "LinkedServiceReference"
+		},
+		"folder": {
+			"name": "gold"
+		},
+		"annotations": [],
+		"type": "AzureSqlTable",
+		"schema": [
+			{
+				"name": "status_sk",
+				"type": "int",
+				"precision": 10
+			},
+			{
+				"name": "status_id",
+				"type": "int",
+				"precision": 10
+			},
+			{
+				"name": "status_description",
+				"type": "varchar"
+			},
+			{
+				"name": "status_category",
+				"type": "varchar"
+			},
+			{
+				"name": "is_finished_flag",
+				"type": "bit"
+			}
+		],
+		"typeProperties": {
+			"schema": "gold",
+			"table": "dim_status"
+		}
+	}
+}

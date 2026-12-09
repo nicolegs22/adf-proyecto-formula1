@@ -1,0 +1,53 @@
+{
+    "name": "df_gold_dim_constructor",
+    "properties": {
+        "folder": {
+            "name": "gold"
+        },
+        "type": "MappingDataFlow",
+        "typeProperties": {
+            "sources": [
+                {
+                    "dataset": {
+                        "referenceName": "silver_races",
+                        "type": "DatasetReference"
+                    },
+                    "name": "silver"
+                }
+            ],
+            "sinks": [
+                {
+                    "dataset": {
+                        "referenceName": "gold_dim_constructor",
+                        "type": "DatasetReference"
+                    },
+                    "name": "gold"
+                }
+            ],
+            "transformations": [],
+            "scriptLines": [
+                "source(output(",
+                "          constructor_id as integer,",
+                "          constructor_ref as string,",
+                "          constructor_name as string,",
+                "          nationality as string",
+                "     ),",
+                "     allowSchemaDrift: true,",
+                "     validateSchema: false,",
+                "     isolationLevel: 'READ_UNCOMMITTED',",
+                "     query: 'SELECT constructor_id, constructor_ref, constructor_name, nationality FROM silver.constructors',",
+                "     format: 'query') ~> silver",
+                "silver sink(allowSchemaDrift: true,",
+                "     validateSchema: false,",
+                "     deletable:false,",
+                "     insertable:true,",
+                "     updateable:false,",
+                "     upsertable:false,",
+                "     format: 'table',",
+                "     skipDuplicateMapInputs: true,",
+                "     skipDuplicateMapOutputs: true,",
+                "     errorHandlingOption: 'stopOnFirstError') ~> gold"
+            ]
+        }
+    }
+}

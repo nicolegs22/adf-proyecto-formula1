@@ -1,0 +1,12 @@
+{
+  "name": "bronze_pit_stops",
+  "properties": {
+    "linkedServiceName": { "referenceName": "ls_sql_dw", "type": "LinkedServiceReference" },
+    "folder": { "name": "bronze" },
+    "annotations": [],
+    "type": "AzureSqlTable",
+    "schema": [],
+    "typeProperties": { "schema": "bronze", "table": "pit_stops" }
+  },
+  "type": "Microsoft.DataFactory/factories/datasets"
+}

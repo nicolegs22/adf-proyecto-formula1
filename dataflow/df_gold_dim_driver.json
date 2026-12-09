@@ -1,0 +1,79 @@
+{
+    "name": "df_gold_dim_driver",
+    "properties": {
+        "folder": {
+            "name": "gold"
+        },
+        "type": "MappingDataFlow",
+        "typeProperties": {
+            "sources": [
+                {
+                    "dataset": {
+                        "referenceName": "silver_races",
+                        "type": "DatasetReference"
+                    },
+                    "name": "silver"
+                }
+            ],
+            "sinks": [
+                {
+                    "dataset": {
+                        "referenceName": "gold_dim_driver",
+                        "type": "DatasetReference"
+                    },
+                    "name": "gold"
+                }
+            ],
+            "transformations": [
+                {
+                    "name": "nombreCompleto"
+                },
+                {
+                    "name": "select1"
+                }
+            ],
+            "scriptLines": [
+                "source(output(",
+                "          driver_id as integer,",
+                "          driver_ref as string,",
+                "          permanent_number as short,",
+                "          driver_code as string,",
+                "          forename as string,",
+                "          surname as string,",
+                "          dob as date,",
+                "          nationality as string",
+                "     ),",
+                "     allowSchemaDrift: true,",
+                "     validateSchema: false,",
+                "     isolationLevel: 'READ_UNCOMMITTED',",
+                "     query: 'SELECT driver_id, driver_ref, permanent_number, driver_code, forename, surname, dob, nationality FROM silver.drivers',",
+                "     format: 'query') ~> silver",
+                "silver derive(",
+                "          full_name = concat(forename, ' ', surname)) ~> nombreCompleto",
+                "nombreCompleto select(mapColumn(",
+                "          driver_id,",
+                "          driver_ref,",
+                "          permanent_number,",
+                "          driver_code,",
+                "          forename,",
+                "          surname,",
+                "          full_name,",
+                "          dob,",
+                "          nationality",
+                "     ),",
+                "     skipDuplicateMapInputs: true,",
+                "     skipDuplicateMapOutputs: true) ~> select1",
+                "select1 sink(allowSchemaDrift: true,",
+                "     validateSchema: false,",
+                "     deletable:false,",
+                "     insertable:true,",
+                "     updateable:false,",
+                "     upsertable:false,",
+                "     format: 'table',",
+                "     skipDuplicateMapInputs: true,",
+                "     skipDuplicateMapOutputs: true,",
+                "     errorHandlingOption: 'stopOnFirstError') ~> gold"
+            ]
+        }
+    }
+}

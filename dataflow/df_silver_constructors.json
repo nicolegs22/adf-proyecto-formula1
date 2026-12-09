@@ -1,0 +1,83 @@
+{
+    "name": "df_silver_constructors",
+    "properties": {
+        "folder": {
+            "name": "silver"
+        },
+        "type": "MappingDataFlow",
+        "typeProperties": {
+            "sources": [
+                {
+                    "dataset": {
+                        "referenceName": "bronze_constructors",
+                        "type": "DatasetReference"
+                    },
+                    "name": "bronze"
+                }
+            ],
+            "sinks": [
+                {
+                    "dataset": {
+                        "referenceName": "silver_constructors",
+                        "type": "DatasetReference"
+                    },
+                    "name": "silver"
+                }
+            ],
+            "transformations": [
+                {
+                    "name": "limpiarColumnas"
+                },
+                {
+                    "name": "elegirColumnas"
+                },
+                {
+                    "name": "filtrarValidos"
+                },
+                {
+                    "name": "quitarDuplicados"
+                }
+            ],
+            "scriptLines": [
+                "source(output(",
+                "          {constructorId} as string,",
+                "          {constructorRef} as string,",
+                "          {name} as string,",
+                "          {nationality} as string,",
+                "          {url} as string",
+                "     ),",
+                "     allowSchemaDrift: true,",
+                "     validateSchema: false,",
+                "     isolationLevel: 'READ_UNCOMMITTED',",
+                "     format: 'table') ~> bronze",
+                "bronze derive(",
+                "          constructor_id = toInteger(iif(trim({constructorId}) == '\\\\N' || trim({constructorId}) == '', toString(null()), trim({constructorId}))),",
+                "          constructor_ref = lower(iif(trim({constructorRef}) == '\\\\N' || trim({constructorRef}) == '', toString(null()), trim({constructorRef}))),",
+                "          constructor_name = iif(trim({name}) == '\\\\N' || trim({name}) == '', toString(null()), trim({name})),",
+                "          nationality = left(coalesce(iif(trim({nationality}) == '\\\\N' || trim({nationality}) == '', toString(null()), trim({nationality})), 'Unknown'), 60)) ~> limpiarColumnas",
+                "limpiarColumnas select(mapColumn(",
+                "          constructor_id,",
+                "          constructor_ref,",
+                "          constructor_name,",
+                "          nationality",
+                "     ),",
+                "     skipDuplicateMapInputs: true,",
+                "     skipDuplicateMapOutputs: true) ~> elegirColumnas",
+                "elegirColumnas filter(!isNull(constructor_id) && !isNull(constructor_name)) ~> filtrarValidos",
+                "filtrarValidos aggregate(groupBy(constructor_id),",
+                "     each(match(name != 'constructor_id'), $$ = first($$))) ~> quitarDuplicados",
+                "quitarDuplicados sink(allowSchemaDrift: true,",
+                "     validateSchema: false,",
+                "     deletable:false,",
+                "     insertable:true,",
+                "     updateable:false,",
+                "     upsertable:false,",
+                "     truncate:true,",
+                "     format: 'table',",
+                "     skipDuplicateMapInputs: true,",
+                "     skipDuplicateMapOutputs: true,",
+                "     errorHandlingOption: 'stopOnFirstError') ~> silver"
+            ]
+        }
+    }
+}

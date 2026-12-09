@@ -1,0 +1,70 @@
+{
+    "name": "df_bronze_pit_stops",
+    "properties": {
+        "folder": {
+            "name": "bronze"
+        },
+        "type": "MappingDataFlow",
+        "typeProperties": {
+            "sources": [
+                {
+                    "dataset": {
+                        "referenceName": "raw_pit_stops",
+                        "type": "DatasetReference"
+                    },
+                    "name": "csv"
+                }
+            ],
+            "sinks": [
+                {
+                    "dataset": {
+                        "referenceName": "bronze_pit_stops",
+                        "type": "DatasetReference"
+                    },
+                    "name": "sql"
+                }
+            ],
+            "transformations": [
+                {
+                    "name": "select1"
+                }
+            ],
+            "scriptLines": [
+                "source(output(",
+                "          {raceId} as string,",
+                "          {driverId} as string,",
+                "          {stop} as string,",
+                "          {lap} as string,",
+                "          {time} as string,",
+                "          {duration} as string,",
+                "          {milliseconds} as string",
+                "     ),",
+                "     allowSchemaDrift: true,",
+                "     validateSchema: false,",
+                "     ignoreNoFilesFound: false) ~> csv",
+                "csv select(mapColumn(",
+                "          {raceId},",
+                "          {driverId},",
+                "          {stop},",
+                "          {lap},",
+                "          {time},",
+                "          {duration},",
+                "          {milliseconds}",
+                "     ),",
+                "     skipDuplicateMapInputs: true,",
+                "     skipDuplicateMapOutputs: true) ~> select1",
+                "select1 sink(allowSchemaDrift: true,",
+                "     validateSchema: false,",
+                "     deletable:false,",
+                "     insertable:true,",
+                "     updateable:false,",
+                "     upsertable:false,",
+                "     truncate:true,",
+                "     format: 'table',",
+                "     skipDuplicateMapInputs: true,",
+                "     skipDuplicateMapOutputs: true,",
+                "     errorHandlingOption: 'stopOnFirstError') ~> sql"
+            ]
+        }
+    }
+}

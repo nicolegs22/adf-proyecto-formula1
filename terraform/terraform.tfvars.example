@@ -1,0 +1,4 @@
+# Copia este archivo como terraform.tfvars y completa los valores
+subscription_id    = "44037999-c830-46e8-b433-e2fa8c4edfa4"
+location           = "brazilsouth"
+sql_admin_password = "CambiaEsto#2026"

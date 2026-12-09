@@ -1,0 +1,87 @@
+{
+    "name": "df_silver_pit_stops",
+    "properties": {
+        "folder": {
+            "name": "silver"
+        },
+        "type": "MappingDataFlow",
+        "typeProperties": {
+            "sources": [
+                {
+                    "dataset": {
+                        "referenceName": "bronze_pit_stops",
+                        "type": "DatasetReference"
+                    },
+                    "name": "bronze"
+                }
+            ],
+            "sinks": [
+                {
+                    "dataset": {
+                        "referenceName": "silver_pit_stops",
+                        "type": "DatasetReference"
+                    },
+                    "name": "silver"
+                }
+            ],
+            "transformations": [
+                {
+                    "name": "limpiarColumnas"
+                },
+                {
+                    "name": "elegirColumnas"
+                },
+                {
+                    "name": "filtrarValidos"
+                },
+                {
+                    "name": "quitarDuplicados"
+                }
+            ],
+            "scriptLines": [
+                "source(output(",
+                "          {raceId} as string,",
+                "          {driverId} as string,",
+                "          {stop} as string,",
+                "          {lap} as string,",
+                "          {time} as string,",
+                "          {duration} as string,",
+                "          {milliseconds} as string",
+                "     ),",
+                "     allowSchemaDrift: true,",
+                "     validateSchema: false,",
+                "     isolationLevel: 'READ_UNCOMMITTED',",
+                "     format: 'table') ~> bronze",
+                "bronze derive(",
+                "          race_id = toInteger(iif(trim({raceId}) == '\\\\N' || trim({raceId}) == '', toString(null()), trim({raceId}))),",
+                "          driver_id = toInteger(iif(trim({driverId}) == '\\\\N' || trim({driverId}) == '', toString(null()), trim({driverId}))),",
+                "          stop_number = toShort(iif(trim({stop}) == '\\\\N' || trim({stop}) == '', toString(null()), trim({stop}))),",
+                "          lap_number = toShort(iif(trim({lap}) == '\\\\N' || trim({lap}) == '', toString(null()), trim({lap}))),",
+                "          duration_ms = coalesce(toInteger(iif(trim({milliseconds}) == '\\\\N' || trim({milliseconds}) == '', toString(null()), trim({milliseconds}))), iif(instr(coalesce(iif(trim({duration}) == '\\\\N' || trim({duration}) == '', toString(null()), trim({duration})), ''), ':') > 0, toInteger(round(toInteger(split(iif(trim({duration}) == '\\\\N' || trim({duration}) == '', toString(null()), trim({duration})), ':')[1]) * 60000 + toDouble(split(iif(trim({duration}) == '\\\\N' || trim({duration}) == '', toString(null()), trim({duration})), ':')[2]) * 1000)), toInteger(round(toDouble(iif(trim({duration}) == '\\\\N' || trim({duration}) == '', toString(null()), trim({duration}))) * 1000))))) ~> limpiarColumnas",
+                "limpiarColumnas select(mapColumn(",
+                "          race_id,",
+                "          driver_id,",
+                "          stop_number,",
+                "          lap_number,",
+                "          duration_ms",
+                "     ),",
+                "     skipDuplicateMapInputs: true,",
+                "     skipDuplicateMapOutputs: true) ~> elegirColumnas",
+                "elegirColumnas filter(!isNull(race_id) && !isNull(driver_id) && stop_number >= 1 && lap_number >= 1 && duration_ms > 0) ~> filtrarValidos",
+                "filtrarValidos aggregate(groupBy(race_id, driver_id, stop_number),",
+                "     each(match(name != 'race_id' && name != 'driver_id' && name != 'stop_number'), $$ = first($$))) ~> quitarDuplicados",
+                "quitarDuplicados sink(allowSchemaDrift: true,",
+                "     validateSchema: false,",
+                "     deletable:false,",
+                "     insertable:true,",
+                "     updateable:false,",
+                "     upsertable:false,",
+                "     truncate:true,",
+                "     format: 'table',",
+                "     skipDuplicateMapInputs: true,",
+                "     skipDuplicateMapOutputs: true,",
+                "     errorHandlingOption: 'stopOnFirstError') ~> silver"
+            ]
+        }
+    }
+}

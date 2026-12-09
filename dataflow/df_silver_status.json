@@ -1,0 +1,76 @@
+{
+    "name": "df_silver_status",
+    "properties": {
+        "folder": {
+            "name": "silver"
+        },
+        "type": "MappingDataFlow",
+        "typeProperties": {
+            "sources": [
+                {
+                    "dataset": {
+                        "referenceName": "bronze_status",
+                        "type": "DatasetReference"
+                    },
+                    "name": "bronze"
+                }
+            ],
+            "sinks": [
+                {
+                    "dataset": {
+                        "referenceName": "silver_status",
+                        "type": "DatasetReference"
+                    },
+                    "name": "silver"
+                }
+            ],
+            "transformations": [
+                {
+                    "name": "limpiarColumnas"
+                },
+                {
+                    "name": "elegirColumnas"
+                },
+                {
+                    "name": "filtrarValidos"
+                },
+                {
+                    "name": "quitarDuplicados"
+                }
+            ],
+            "scriptLines": [
+                "source(output(",
+                "          {statusId} as string,",
+                "          {status} as string",
+                "     ),",
+                "     allowSchemaDrift: true,",
+                "     validateSchema: false,",
+                "     isolationLevel: 'READ_UNCOMMITTED',",
+                "     format: 'table') ~> bronze",
+                "bronze derive(",
+                "          status_id = toInteger(iif(trim({statusId}) == '\\\\N' || trim({statusId}) == '', toString(null()), trim({statusId}))),",
+                "          status_description = iif(trim({status}) == '\\\\N' || trim({status}) == '', toString(null()), trim({status}))) ~> limpiarColumnas",
+                "limpiarColumnas select(mapColumn(",
+                "          status_id,",
+                "          status_description",
+                "     ),",
+                "     skipDuplicateMapInputs: true,",
+                "     skipDuplicateMapOutputs: true) ~> elegirColumnas",
+                "elegirColumnas filter(!isNull(status_id) && !isNull(status_description)) ~> filtrarValidos",
+                "filtrarValidos aggregate(groupBy(status_id),",
+                "     each(match(name != 'status_id'), $$ = first($$))) ~> quitarDuplicados",
+                "quitarDuplicados sink(allowSchemaDrift: true,",
+                "     validateSchema: false,",
+                "     deletable:false,",
+                "     insertable:true,",
+                "     updateable:false,",
+                "     upsertable:false,",
+                "     truncate:true,",
+                "     format: 'table',",
+                "     skipDuplicateMapInputs: true,",
+                "     skipDuplicateMapOutputs: true,",
+                "     errorHandlingOption: 'stopOnFirstError') ~> silver"
+            ]
+        }
+    }
+}

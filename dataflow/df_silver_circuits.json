@@ -1,0 +1,95 @@
+{
+    "name": "df_silver_circuits",
+    "properties": {
+        "folder": {
+            "name": "silver"
+        },
+        "type": "MappingDataFlow",
+        "typeProperties": {
+            "sources": [
+                {
+                    "dataset": {
+                        "referenceName": "bronze_circuits",
+                        "type": "DatasetReference"
+                    },
+                    "name": "bronze"
+                }
+            ],
+            "sinks": [
+                {
+                    "dataset": {
+                        "referenceName": "silver_circuits",
+                        "type": "DatasetReference"
+                    },
+                    "name": "silver"
+                }
+            ],
+            "transformations": [
+                {
+                    "name": "limpiarColumnas"
+                },
+                {
+                    "name": "elegirColumnas"
+                },
+                {
+                    "name": "filtrarValidos"
+                },
+                {
+                    "name": "quitarDuplicados"
+                }
+            ],
+            "scriptLines": [
+                "source(output(",
+                "          {circuitId} as string,",
+                "          {circuitRef} as string,",
+                "          {name} as string,",
+                "          {location} as string,",
+                "          {country} as string,",
+                "          {lat} as string,",
+                "          {lng} as string,",
+                "          {alt} as string,",
+                "          {url} as string",
+                "     ),",
+                "     allowSchemaDrift: true,",
+                "     validateSchema: false,",
+                "     isolationLevel: 'READ_UNCOMMITTED',",
+                "     format: 'table') ~> bronze",
+                "bronze derive(",
+                "          circuit_id = toInteger(iif(trim({circuitId}) == '\\\\N' || trim({circuitId}) == '', toString(null()), trim({circuitId}))),",
+                "          circuit_ref = lower(iif(trim({circuitRef}) == '\\\\N' || trim({circuitRef}) == '', toString(null()), trim({circuitRef}))),",
+                "          circuit_name = iif(trim({name}) == '\\\\N' || trim({name}) == '', toString(null()), trim({name})),",
+                "          location = left(coalesce(iif(trim({location}) == '\\\\N' || trim({location}) == '', toString(null()), trim({location})), 'Unknown'), 80),",
+                "          country = left(coalesce(iif(trim({country}) == '\\\\N' || trim({country}) == '', toString(null()), trim({country})), 'Unknown'), 60),",
+                "          latitude = toDecimal(iif(trim({lat}) == '\\\\N' || trim({lat}) == '', toString(null()), trim({lat})), 9, 6),",
+                "          longitude = toDecimal(iif(trim({lng}) == '\\\\N' || trim({lng}) == '', toString(null()), trim({lng})), 9, 6),",
+                "          altitude_m = toInteger(iif(trim({alt}) == '\\\\N' || trim({alt}) == '', toString(null()), trim({alt})))) ~> limpiarColumnas",
+                "limpiarColumnas select(mapColumn(",
+                "          circuit_id,",
+                "          circuit_ref,",
+                "          circuit_name,",
+                "          location,",
+                "          country,",
+                "          latitude,",
+                "          longitude,",
+                "          altitude_m",
+                "     ),",
+                "     skipDuplicateMapInputs: true,",
+                "     skipDuplicateMapOutputs: true) ~> elegirColumnas",
+                "elegirColumnas filter(!isNull(circuit_id) && !isNull(circuit_name)) ~> filtrarValidos",
+                "filtrarValidos aggregate(groupBy(circuit_id),",
+                "     each(match(name != 'circuit_id'), $$ = first($$))) ~> quitarDuplicados",
+                "quitarDuplicados sink(allowSchemaDrift: true,",
+                "     validateSchema: false,",
+                "     deletable:false,",
+                "     insertable:true,",
+                "     updateable:false,",
+                "     upsertable:false,",
+                "     truncate:true,",
+                "     format: 'table',",
+                "     skipDuplicateMapInputs: true,",
+                "     skipDuplicateMapOutputs: true,",
+                "     errorHandlingOption: 'stopOnFirstError') ~> silver"
+            ]
+        }
+    }
+}

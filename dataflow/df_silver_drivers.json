@@ -1,0 +1,95 @@
+{
+    "name": "df_silver_drivers",
+    "properties": {
+        "folder": {
+            "name": "silver"
+        },
+        "type": "MappingDataFlow",
+        "typeProperties": {
+            "sources": [
+                {
+                    "dataset": {
+                        "referenceName": "bronze_drivers",
+                        "type": "DatasetReference"
+                    },
+                    "name": "bronze"
+                }
+            ],
+            "sinks": [
+                {
+                    "dataset": {
+                        "referenceName": "silver_drivers",
+                        "type": "DatasetReference"
+                    },
+                    "name": "silver"
+                }
+            ],
+            "transformations": [
+                {
+                    "name": "limpiarColumnas"
+                },
+                {
+                    "name": "elegirColumnas"
+                },
+                {
+                    "name": "filtrarValidos"
+                },
+                {
+                    "name": "quitarDuplicados"
+                }
+            ],
+            "scriptLines": [
+                "source(output(",
+                "          {driverId} as string,",
+                "          {driverRef} as string,",
+                "          {number} as string,",
+                "          {code} as string,",
+                "          {forename} as string,",
+                "          {surname} as string,",
+                "          {dob} as string,",
+                "          {nationality} as string,",
+                "          {url} as string",
+                "     ),",
+                "     allowSchemaDrift: true,",
+                "     validateSchema: false,",
+                "     isolationLevel: 'READ_UNCOMMITTED',",
+                "     format: 'table') ~> bronze",
+                "bronze derive(",
+                "          driver_id = toInteger(iif(trim({driverId}) == '\\\\N' || trim({driverId}) == '', toString(null()), trim({driverId}))),",
+                "          driver_ref = lower(iif(trim({driverRef}) == '\\\\N' || trim({driverRef}) == '', toString(null()), trim({driverRef}))),",
+                "          permanent_number = toShort(iif(trim({number}) == '\\\\N' || trim({number}) == '', toString(null()), trim({number}))),",
+                "          driver_code = iif(length(coalesce(iif(trim({code}) == '\\\\N' || trim({code}) == '', toString(null()), trim({code})), '')) == 3, upper(iif(trim({code}) == '\\\\N' || trim({code}) == '', toString(null()), trim({code}))), toString(null())),",
+                "          forename = iif(trim({forename}) == '\\\\N' || trim({forename}) == '', toString(null()), trim({forename})),",
+                "          surname = iif(trim({surname}) == '\\\\N' || trim({surname}) == '', toString(null()), trim({surname})),",
+                "          dob = toDate(iif(trim({dob}) == '\\\\N' || trim({dob}) == '', toString(null()), trim({dob})), 'yyyy-MM-dd'),",
+                "          nationality = left(coalesce(iif(trim({nationality}) == '\\\\N' || trim({nationality}) == '', toString(null()), trim({nationality})), 'Unknown'), 60)) ~> limpiarColumnas",
+                "limpiarColumnas select(mapColumn(",
+                "          driver_id,",
+                "          driver_ref,",
+                "          permanent_number,",
+                "          driver_code,",
+                "          forename,",
+                "          surname,",
+                "          dob,",
+                "          nationality",
+                "     ),",
+                "     skipDuplicateMapInputs: true,",
+                "     skipDuplicateMapOutputs: true) ~> elegirColumnas",
+                "elegirColumnas filter(!isNull(driver_id) && !isNull(forename) && !isNull(surname)) ~> filtrarValidos",
+                "filtrarValidos aggregate(groupBy(driver_id),",
+                "     each(match(name != 'driver_id'), $$ = first($$))) ~> quitarDuplicados",
+                "quitarDuplicados sink(allowSchemaDrift: true,",
+                "     validateSchema: false,",
+                "     deletable:false,",
+                "     insertable:true,",
+                "     updateable:false,",
+                "     upsertable:false,",
+                "     truncate:true,",
+                "     format: 'table',",
+                "     skipDuplicateMapInputs: true,",
+                "     skipDuplicateMapOutputs: true,",
+                "     errorHandlingOption: 'stopOnFirstError') ~> silver"
+            ]
+        }
+    }
+}

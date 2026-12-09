@@ -1,0 +1,176 @@
+{
+    "name": "df_gold_fact_pit_stops",
+    "properties": {
+        "folder": {
+            "name": "gold"
+        },
+        "type": "MappingDataFlow",
+        "typeProperties": {
+            "sources": [
+                {
+                    "dataset": {
+                        "referenceName": "silver_races",
+                        "type": "DatasetReference"
+                    },
+                    "name": "paradas"
+                },
+                {
+                    "dataset": {
+                        "referenceName": "gold_dim_race",
+                        "type": "DatasetReference"
+                    },
+                    "name": "dimRace"
+                },
+                {
+                    "dataset": {
+                        "referenceName": "gold_dim_driver",
+                        "type": "DatasetReference"
+                    },
+                    "name": "dimDriver"
+                },
+                {
+                    "dataset": {
+                        "referenceName": "gold_dim_constructor",
+                        "type": "DatasetReference"
+                    },
+                    "name": "dimConstructor"
+                },
+                {
+                    "dataset": {
+                        "referenceName": "gold_dim_circuit",
+                        "type": "DatasetReference"
+                    },
+                    "name": "dimCircuit"
+                }
+            ],
+            "sinks": [
+                {
+                    "dataset": {
+                        "referenceName": "gold_fact_pit_stops",
+                        "type": "DatasetReference"
+                    },
+                    "name": "gold"
+                }
+            ],
+            "transformations": [
+                {
+                    "name": "lookup1"
+                },
+                {
+                    "name": "lookup2"
+                },
+                {
+                    "name": "lookup3"
+                },
+                {
+                    "name": "lookup4"
+                },
+                {
+                    "name": "filter1"
+                },
+                {
+                    "name": "derivedColumn1"
+                },
+                {
+                    "name": "select1"
+                }
+            ],
+            "scriptLines": [
+                "source(output(",
+                "          bk_race_id as integer,",
+                "          bk_driver_id as integer,",
+                "          bk_constructor_id as integer,",
+                "          bk_circuit_id as integer,",
+                "          race_date as date,",
+                "          stop_number as short,",
+                "          lap_number as short,",
+                "          duration_ms as integer",
+                "     ),",
+                "     allowSchemaDrift: true,",
+                "     validateSchema: false,",
+                "     isolationLevel: 'READ_UNCOMMITTED',",
+                "     query: 'SELECT p.race_id AS bk_race_id, p.driver_id AS bk_driver_id, (SELECT MIN(r.constructor_id) FROM silver.results r WHERE r.race_id = p.race_id AND r.driver_id = p.driver_id) AS bk_constructor_id, ra.circuit_id AS bk_circuit_id, ra.race_date, p.stop_number, p.lap_number, p.duration_ms FROM silver.pit_stops p JOIN silver.races ra ON ra.race_id = p.race_id',",
+                "     format: 'query') ~> paradas",
+                "source(output(",
+                "          race_sk as integer,",
+                "          race_id as integer",
+                "     ),",
+                "     allowSchemaDrift: true,",
+                "     validateSchema: false,",
+                "     isolationLevel: 'READ_UNCOMMITTED',",
+                "     query: 'SELECT race_sk, race_id FROM gold.dim_race',",
+                "     format: 'query') ~> dimRace",
+                "source(output(",
+                "          driver_sk as integer,",
+                "          driver_id as integer",
+                "     ),",
+                "     allowSchemaDrift: true,",
+                "     validateSchema: false,",
+                "     isolationLevel: 'READ_UNCOMMITTED',",
+                "     query: 'SELECT driver_sk, driver_id FROM gold.dim_driver',",
+                "     format: 'query') ~> dimDriver",
+                "source(output(",
+                "          constructor_sk as integer,",
+                "          constructor_id as integer",
+                "     ),",
+                "     allowSchemaDrift: true,",
+                "     validateSchema: false,",
+                "     isolationLevel: 'READ_UNCOMMITTED',",
+                "     query: 'SELECT constructor_sk, constructor_id FROM gold.dim_constructor',",
+                "     format: 'query') ~> dimConstructor",
+                "source(output(",
+                "          circuit_sk as integer,",
+                "          circuit_id as integer",
+                "     ),",
+                "     allowSchemaDrift: true,",
+                "     validateSchema: false,",
+                "     isolationLevel: 'READ_UNCOMMITTED',",
+                "     query: 'SELECT circuit_sk, circuit_id FROM gold.dim_circuit',",
+                "     format: 'query') ~> dimCircuit",
+                "paradas, dimRace lookup(bk_race_id == race_id,",
+                "     multiple: false,",
+                "     pickup: 'any',",
+                "     broadcast: 'auto') ~> lookup1",
+                "lookup1, dimDriver lookup(bk_driver_id == driver_id,",
+                "     multiple: false,",
+                "     pickup: 'any',",
+                "     broadcast: 'auto') ~> lookup2",
+                "lookup2, dimConstructor lookup(bk_constructor_id == constructor_id,",
+                "     multiple: false,",
+                "     pickup: 'any',",
+                "     broadcast: 'auto') ~> lookup3",
+                "lookup3, dimCircuit lookup(bk_circuit_id == circuit_id,",
+                "     multiple: false,",
+                "     pickup: 'any',",
+                "     broadcast: 'auto') ~> lookup4",
+                "lookup4 filter(!isNull(race_sk) && !isNull(driver_sk) && !isNull(constructor_sk) && !isNull(circuit_sk) && duration_ms > 0) ~> filter1",
+                "filter1 derive(",
+                "          date_sk = toInteger(toString(race_date, 'yyyyMMdd')),",
+                "          duration_sec = toDecimal(duration_ms / 1000.0, 8, 3)) ~> derivedColumn1",
+                "derivedColumn1 select(mapColumn(",
+                "          race_sk,",
+                "          date_sk,",
+                "          driver_sk,",
+                "          constructor_sk,",
+                "          circuit_sk,",
+                "          stop_number,",
+                "          lap_number,",
+                "          duration_ms,",
+                "          duration_sec",
+                "     ),",
+                "     skipDuplicateMapInputs: true,",
+                "     skipDuplicateMapOutputs: true) ~> select1",
+                "select1 sink(allowSchemaDrift: true,",
+                "     validateSchema: false,",
+                "     deletable:false,",
+                "     insertable:true,",
+                "     updateable:false,",
+                "     upsertable:false,",
+                "     format: 'table',",
+                "     skipDuplicateMapInputs: true,",
+                "     skipDuplicateMapOutputs: true,",
+                "     errorHandlingOption: 'stopOnFirstError') ~> gold"
+            ]
+        }
+    }
+}

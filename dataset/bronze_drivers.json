@@ -1,0 +1,12 @@
+{
+  "name": "bronze_drivers",
+  "properties": {
+    "linkedServiceName": { "referenceName": "ls_sql_dw", "type": "LinkedServiceReference" },
+    "folder": { "name": "bronze" },
+    "annotations": [],
+    "type": "AzureSqlTable",
+    "schema": [],
+    "typeProperties": { "schema": "bronze", "table": "drivers" }
+  },
+  "type": "Microsoft.DataFactory/factories/datasets"
+}

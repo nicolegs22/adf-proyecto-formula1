@@ -1,0 +1,92 @@
+{
+    "name": "df_bronze_results",
+    "properties": {
+        "folder": {
+            "name": "bronze"
+        },
+        "type": "MappingDataFlow",
+        "typeProperties": {
+            "sources": [
+                {
+                    "dataset": {
+                        "referenceName": "raw_results",
+                        "type": "DatasetReference"
+                    },
+                    "name": "csv"
+                }
+            ],
+            "sinks": [
+                {
+                    "dataset": {
+                        "referenceName": "bronze_results",
+                        "type": "DatasetReference"
+                    },
+                    "name": "sql"
+                }
+            ],
+            "transformations": [
+                {
+                    "name": "select1"
+                }
+            ],
+            "scriptLines": [
+                "source(output(",
+                "          {resultId} as string,",
+                "          {raceId} as string,",
+                "          {driverId} as string,",
+                "          {constructorId} as string,",
+                "          {number} as string,",
+                "          {grid} as string,",
+                "          {position} as string,",
+                "          {positionText} as string,",
+                "          {positionOrder} as string,",
+                "          {points} as string,",
+                "          {laps} as string,",
+                "          {time} as string,",
+                "          {milliseconds} as string,",
+                "          {fastestLap} as string,",
+                "          {rank} as string,",
+                "          {fastestLapTime} as string,",
+                "          {fastestLapSpeed} as string,",
+                "          {statusId} as string",
+                "     ),",
+                "     allowSchemaDrift: true,",
+                "     validateSchema: false,",
+                "     ignoreNoFilesFound: false) ~> csv",
+                "csv select(mapColumn(",
+                "          {resultId},",
+                "          {raceId},",
+                "          {driverId},",
+                "          {constructorId},",
+                "          {number},",
+                "          {grid},",
+                "          {position},",
+                "          {positionText},",
+                "          {positionOrder},",
+                "          {points},",
+                "          {laps},",
+                "          {time},",
+                "          {milliseconds},",
+                "          {fastestLap},",
+                "          {rank},",
+                "          {fastestLapTime},",
+                "          {fastestLapSpeed},",
+                "          {statusId}",
+                "     ),",
+                "     skipDuplicateMapInputs: true,",
+                "     skipDuplicateMapOutputs: true) ~> select1",
+                "select1 sink(allowSchemaDrift: true,",
+                "     validateSchema: false,",
+                "     deletable:false,",
+                "     insertable:true,",
+                "     updateable:false,",
+                "     upsertable:false,",
+                "     truncate:true,",
+                "     format: 'table',",
+                "     skipDuplicateMapInputs: true,",
+                "     skipDuplicateMapOutputs: true,",
+                "     errorHandlingOption: 'stopOnFirstError') ~> sql"
+            ]
+        }
+    }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "bronze_results",
+  "properties": {
+    "linkedServiceName": { "referenceName": "ls_sql_dw", "type": "LinkedServiceReference" },
+    "folder": { "name": "bronze" },
+    "annotations": [],
+    "type": "AzureSqlTable",
+    "schema": [],
+    "typeProperties": { "schema": "bronze", "table": "results" }
+  },
+  "type": "Microsoft.DataFactory/factories/datasets"
+}
