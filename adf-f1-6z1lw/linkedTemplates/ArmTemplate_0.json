@@ -1,0 +1,882 @@
+{
+	"$schema": "http://schema.management.azure.com/schemas/2015-01-01/deploymentTemplate.json#",
+	"contentVersion": "1.0.0.0",
+	"parameters": {
+		"factoryName": {
+			"type": "string",
+			"metadata": "Nombre de instancia de Data Factory",
+			"defaultValue": "adf-f1-6z1lw"
+		},
+		"ls_raw_blob_connectionString": {
+			"type": "secureString",
+			"metadata": "Cadena protegida para \"connectionString\"de \"ls_raw_blob\""
+		},
+		"ls_sql_dw_connectionString": {
+			"type": "secureString",
+			"metadata": "Cadena protegida para \"connectionString\"de \"ls_sql_dw\""
+		}
+	},
+	"variables": {
+		"factoryId": "[concat('Microsoft.DataFactory/factories/', parameters('factoryName'))]"
+	},
+	"resources": [
+		{
+			"name": "[concat(parameters('factoryName'), '/ls_raw_blob')]",
+			"type": "Microsoft.DataFactory/factories/linkedServices",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"annotations": [],
+				"type": "AzureBlobStorage",
+				"typeProperties": {
+					"connectionString": "[parameters('ls_raw_blob_connectionString')]"
+				}
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ls_sql_dw')]",
+			"type": "Microsoft.DataFactory/factories/linkedServices",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"annotations": [],
+				"type": "AzureSqlDatabase",
+				"typeProperties": {
+					"connectionString": "[parameters('ls_sql_dw_connectionString')]"
+				}
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/bronze_circuits')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_sql_dw",
+					"type": "LinkedServiceReference"
+				},
+				"folder": {
+					"name": "bronze"
+				},
+				"annotations": [],
+				"type": "AzureSqlTable",
+				"schema": [],
+				"typeProperties": {
+					"schema": "bronze",
+					"table": "circuits"
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_sql_dw')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/bronze_constructors')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_sql_dw",
+					"type": "LinkedServiceReference"
+				},
+				"folder": {
+					"name": "bronze"
+				},
+				"annotations": [],
+				"type": "AzureSqlTable",
+				"schema": [],
+				"typeProperties": {
+					"schema": "bronze",
+					"table": "constructors"
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_sql_dw')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/bronze_drivers')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_sql_dw",
+					"type": "LinkedServiceReference"
+				},
+				"folder": {
+					"name": "bronze"
+				},
+				"annotations": [],
+				"type": "AzureSqlTable",
+				"schema": [],
+				"typeProperties": {
+					"schema": "bronze",
+					"table": "drivers"
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_sql_dw')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/bronze_pit_stops')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_sql_dw",
+					"type": "LinkedServiceReference"
+				},
+				"folder": {
+					"name": "bronze"
+				},
+				"annotations": [],
+				"type": "AzureSqlTable",
+				"schema": [],
+				"typeProperties": {
+					"schema": "bronze",
+					"table": "pit_stops"
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_sql_dw')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/bronze_races')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_sql_dw",
+					"type": "LinkedServiceReference"
+				},
+				"folder": {
+					"name": "bronze"
+				},
+				"annotations": [],
+				"type": "AzureSqlTable",
+				"schema": [],
+				"typeProperties": {
+					"schema": "bronze",
+					"table": "races"
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_sql_dw')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/bronze_results')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_sql_dw",
+					"type": "LinkedServiceReference"
+				},
+				"folder": {
+					"name": "bronze"
+				},
+				"annotations": [],
+				"type": "AzureSqlTable",
+				"schema": [],
+				"typeProperties": {
+					"schema": "bronze",
+					"table": "results"
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_sql_dw')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/bronze_status')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_sql_dw",
+					"type": "LinkedServiceReference"
+				},
+				"folder": {
+					"name": "bronze"
+				},
+				"annotations": [],
+				"type": "AzureSqlTable",
+				"schema": [],
+				"typeProperties": {
+					"schema": "bronze",
+					"table": "status"
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_sql_dw')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/gold_dim_circuit')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_sql_dw",
+					"type": "LinkedServiceReference"
+				},
+				"folder": {
+					"name": "gold"
+				},
+				"annotations": [],
+				"type": "AzureSqlTable",
+				"schema": [
+					{
+						"name": "circuit_sk",
+						"type": "int",
+						"precision": 10
+					},
+					{
+						"name": "circuit_id",
+						"type": "int",
+						"precision": 10
+					},
+					{
+						"name": "circuit_ref",
+						"type": "varchar"
+					},
+					{
+						"name": "circuit_name",
+						"type": "varchar"
+					},
+					{
+						"name": "location",
+						"type": "varchar"
+					},
+					{
+						"name": "country",
+						"type": "varchar"
+					},
+					{
+						"name": "latitude",
+						"type": "decimal",
+						"precision": 9,
+						"scale": 6
+					},
+					{
+						"name": "longitude",
+						"type": "decimal",
+						"precision": 9,
+						"scale": 6
+					},
+					{
+						"name": "altitude_m",
+						"type": "int",
+						"precision": 10
+					}
+				],
+				"typeProperties": {
+					"schema": "gold",
+					"table": "dim_circuit"
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_sql_dw')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/gold_dim_constructor')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_sql_dw",
+					"type": "LinkedServiceReference"
+				},
+				"folder": {
+					"name": "gold"
+				},
+				"annotations": [],
+				"type": "AzureSqlTable",
+				"schema": [
+					{
+						"name": "constructor_sk",
+						"type": "int",
+						"precision": 10
+					},
+					{
+						"name": "constructor_id",
+						"type": "int",
+						"precision": 10
+					},
+					{
+						"name": "constructor_ref",
+						"type": "varchar"
+					},
+					{
+						"name": "constructor_name",
+						"type": "varchar"
+					},
+					{
+						"name": "nationality",
+						"type": "varchar"
+					}
+				],
+				"typeProperties": {
+					"schema": "gold",
+					"table": "dim_constructor"
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_sql_dw')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/gold_dim_date')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_sql_dw",
+					"type": "LinkedServiceReference"
+				},
+				"folder": {
+					"name": "gold"
+				},
+				"annotations": [],
+				"type": "AzureSqlTable",
+				"schema": [
+					{
+						"name": "date_sk",
+						"type": "int",
+						"precision": 10
+					},
+					{
+						"name": "full_date",
+						"type": "date"
+					},
+					{
+						"name": "year",
+						"type": "smallint",
+						"precision": 5
+					},
+					{
+						"name": "decade",
+						"type": "varchar"
+					},
+					{
+						"name": "quarter",
+						"type": "tinyint",
+						"precision": 3
+					},
+					{
+						"name": "month",
+						"type": "tinyint",
+						"precision": 3
+					},
+					{
+						"name": "month_name",
+						"type": "varchar"
+					},
+					{
+						"name": "day_of_week",
+						"type": "varchar"
+					}
+				],
+				"typeProperties": {
+					"schema": "gold",
+					"table": "dim_date"
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_sql_dw')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/gold_dim_driver')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_sql_dw",
+					"type": "LinkedServiceReference"
+				},
+				"folder": {
+					"name": "gold"
+				},
+				"annotations": [],
+				"type": "AzureSqlTable",
+				"schema": [
+					{
+						"name": "driver_sk",
+						"type": "int",
+						"precision": 10
+					},
+					{
+						"name": "driver_id",
+						"type": "int",
+						"precision": 10
+					},
+					{
+						"name": "driver_ref",
+						"type": "varchar"
+					},
+					{
+						"name": "permanent_number",
+						"type": "smallint",
+						"precision": 5
+					},
+					{
+						"name": "driver_code",
+						"type": "char"
+					},
+					{
+						"name": "forename",
+						"type": "varchar"
+					},
+					{
+						"name": "surname",
+						"type": "varchar"
+					},
+					{
+						"name": "full_name",
+						"type": "varchar"
+					},
+					{
+						"name": "dob",
+						"type": "date"
+					},
+					{
+						"name": "nationality",
+						"type": "varchar"
+					}
+				],
+				"typeProperties": {
+					"schema": "gold",
+					"table": "dim_driver"
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_sql_dw')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/gold_dim_race')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_sql_dw",
+					"type": "LinkedServiceReference"
+				},
+				"folder": {
+					"name": "gold"
+				},
+				"annotations": [],
+				"type": "AzureSqlTable",
+				"schema": [
+					{
+						"name": "race_sk",
+						"type": "int",
+						"precision": 10
+					},
+					{
+						"name": "race_id",
+						"type": "int",
+						"precision": 10
+					},
+					{
+						"name": "season_year",
+						"type": "smallint",
+						"precision": 5
+					},
+					{
+						"name": "round_number",
+						"type": "tinyint",
+						"precision": 3
+					},
+					{
+						"name": "race_name",
+						"type": "varchar"
+					},
+					{
+						"name": "race_date",
+						"type": "date"
+					},
+					{
+						"name": "race_time_utc",
+						"type": "time",
+						"scale": 0
+					}
+				],
+				"typeProperties": {
+					"schema": "gold",
+					"table": "dim_race"
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_sql_dw')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/gold_dim_status')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_sql_dw",
+					"type": "LinkedServiceReference"
+				},
+				"folder": {
+					"name": "gold"
+				},
+				"annotations": [],
+				"type": "AzureSqlTable",
+				"schema": [
+					{
+						"name": "status_sk",
+						"type": "int",
+						"precision": 10
+					},
+					{
+						"name": "status_id",
+						"type": "int",
+						"precision": 10
+					},
+					{
+						"name": "status_description",
+						"type": "varchar"
+					},
+					{
+						"name": "status_category",
+						"type": "varchar"
+					},
+					{
+						"name": "is_finished_flag",
+						"type": "bit"
+					}
+				],
+				"typeProperties": {
+					"schema": "gold",
+					"table": "dim_status"
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_sql_dw')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/gold_fact_pit_stops')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_sql_dw",
+					"type": "LinkedServiceReference"
+				},
+				"folder": {
+					"name": "gold"
+				},
+				"annotations": [],
+				"type": "AzureSqlTable",
+				"schema": [
+					{
+						"name": "pit_stop_sk",
+						"type": "bigint",
+						"precision": 19
+					},
+					{
+						"name": "race_sk",
+						"type": "int",
+						"precision": 10
+					},
+					{
+						"name": "date_sk",
+						"type": "int",
+						"precision": 10
+					},
+					{
+						"name": "driver_sk",
+						"type": "int",
+						"precision": 10
+					},
+					{
+						"name": "constructor_sk",
+						"type": "int",
+						"precision": 10
+					},
+					{
+						"name": "circuit_sk",
+						"type": "int",
+						"precision": 10
+					},
+					{
+						"name": "stop_number",
+						"type": "tinyint",
+						"precision": 3
+					},
+					{
+						"name": "lap_number",
+						"type": "smallint",
+						"precision": 5
+					},
+					{
+						"name": "duration_ms",
+						"type": "int",
+						"precision": 10
+					},
+					{
+						"name": "duration_sec",
+						"type": "decimal",
+						"precision": 8,
+						"scale": 3
+					},
+					{
+						"name": "_loaded_at",
+						"type": "datetime2",
+						"scale": 0
+					}
+				],
+				"typeProperties": {
+					"schema": "gold",
+					"table": "fact_pit_stops"
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_sql_dw')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/gold_fact_race_results')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_sql_dw",
+					"type": "LinkedServiceReference"
+				},
+				"folder": {
+					"name": "gold"
+				},
+				"annotations": [],
+				"type": "AzureSqlTable",
+				"schema": [
+					{
+						"name": "result_sk",
+						"type": "bigint",
+						"precision": 19
+					},
+					{
+						"name": "result_id",
+						"type": "int",
+						"precision": 10
+					},
+					{
+						"name": "race_sk",
+						"type": "int",
+						"precision": 10
+					},
+					{
+						"name": "date_sk",
+						"type": "int",
+						"precision": 10
+					},
+					{
+						"name": "driver_sk",
+						"type": "int",
+						"precision": 10
+					},
+					{
+						"name": "constructor_sk",
+						"type": "int",
+						"precision": 10
+					},
+					{
+						"name": "circuit_sk",
+						"type": "int",
+						"precision": 10
+					},
+					{
+						"name": "status_sk",
+						"type": "int",
+						"precision": 10
+					},
+					{
+						"name": "grid_position",
+						"type": "smallint",
+						"precision": 5
+					},
+					{
+						"name": "final_position",
+						"type": "smallint",
+						"precision": 5
+					},
+					{
+						"name": "position_order",
+						"type": "smallint",
+						"precision": 5
+					},
+					{
+						"name": "points",
+						"type": "decimal",
+						"precision": 6,
+						"scale": 2
+					},
+					{
+						"name": "laps_completed",
+						"type": "smallint",
+						"precision": 5
+					},
+					{
+						"name": "race_time_ms",
+						"type": "bigint",
+						"precision": 19
+					},
+					{
+						"name": "fastest_lap_ms",
+						"type": "int",
+						"precision": 10
+					},
+					{
+						"name": "fastest_lap_speed_kph",
+						"type": "decimal",
+						"precision": 6,
+						"scale": 3
+					},
+					{
+						"name": "is_win",
+						"type": "tinyint",
+						"precision": 3
+					},
+					{
+						"name": "is_podium",
+						"type": "tinyint",
+						"precision": 3
+					},
+					{
+						"name": "is_dnf",
+						"type": "tinyint",
+						"precision": 3
+					},
+					{
+						"name": "positions_gained",
+						"type": "smallint",
+						"precision": 5
+					},
+					{
+						"name": "driver_age_at_race",
+						"type": "decimal",
+						"precision": 4,
+						"scale": 1
+					},
+					{
+						"name": "_loaded_at",
+						"type": "datetime2",
+						"scale": 0
+					}
+				],
+				"typeProperties": {
+					"schema": "gold",
+					"table": "fact_race_results"
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_sql_dw')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/raw_circuits')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_raw_blob",
+					"type": "LinkedServiceReference"
+				},
+				"folder": {
+					"name": "raw"
+				},
+				"annotations": [],
+				"type": "DelimitedText",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobStorageLocation",
+						"fileName": "circuits.csv",
+						"folderPath": "formula1",
+						"container": "raw"
+					},
+					"columnDelimiter": ",",
+					"escapeChar": "\"",
+					"firstRowAsHeader": true,
+					"quoteChar": "\""
+				},
+				"schema": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_raw_blob')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/raw_constructors')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_raw_blob",
+					"type": "LinkedServiceReference"
+				},
+				"folder": {
+					"name": "raw"
+				},
+				"annotations": [],
+				"type": "DelimitedText",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobStorageLocation",
+						"fileName": "constructors.csv",
+						"folderPath": "formula1",
+						"container": "raw"
+					},
+					"columnDelimiter": ",",
+					"escapeChar": "\"",
+					"firstRowAsHeader": true,
+					"quoteChar": "\""
+				},
+				"schema": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_raw_blob')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/raw_drivers')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_raw_blob",
+					"type": "LinkedServiceReference"
+				},
+				"folder": {
+					"name": "raw"
+				},
+				"annotations": [],
+				"type": "DelimitedText",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobStorageLocation",
+						"fileName": "drivers.csv",
+						"folderPath": "formula1",
+						"container": "raw"
+					},
+					"columnDelimiter": ",",
+					"escapeChar": "\"",
+					"firstRowAsHeader": true,
+					"quoteChar": "\""
+				},
+				"schema": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_raw_blob')]"
+			]
+		}
+	]
+}
