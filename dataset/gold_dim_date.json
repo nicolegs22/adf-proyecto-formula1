@@ -52,5 +52,6 @@
 			"schema": "gold",
 			"table": "dim_date"
 		}
-	}
+	},
+	"type": "Microsoft.DataFactory/factories/datasets"
 }

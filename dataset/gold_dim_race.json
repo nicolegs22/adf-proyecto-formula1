@@ -49,5 +49,6 @@
 			"schema": "gold",
 			"table": "dim_race"
 		}
-	}
+	},
+	"type": "Microsoft.DataFactory/factories/datasets"
 }
